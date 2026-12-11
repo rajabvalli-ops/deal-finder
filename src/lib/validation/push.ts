@@ -47,6 +47,9 @@ const broadcastLevel = z
   .enum(["", "price-error", "big-drop"])
   .transform((v) => (v === "" ? null : v === "price-error" ? "PRICE_ERROR" : "BIG_DROP"));
 
+/** Categories one device can pick (also a CHECK constraint in the database). */
+export const MAX_DEVICE_CATEGORIES = 30;
+
 const hour = z
   .string()
   .regex(/^(|[01]?\d|2[0-3])$/)
@@ -63,6 +66,11 @@ export const deviceSettingsSchema = z
     level: broadcastLevel,
     quietStart: hour,
     quietEnd: hour,
+    /** Top-level categories to follow; none = every category. */
+    categories: z
+      .array(z.string().regex(/^[a-z0-9]{1,40}$/))
+      .max(MAX_DEVICE_CATEGORIES)
+      .default([]),
   })
   .transform((s) => {
     // Both hours or neither; an empty window means no quiet hours.
@@ -72,6 +80,7 @@ export const deviceSettingsSchema = z
       broadcastLevel: s.level as "PRICE_ERROR" | "BIG_DROP" | null,
       quietStartHour: quiet ? s.quietStart : null,
       quietEndHour: quiet ? s.quietEnd : null,
+      broadcastCategoryIds: [...new Set(s.categories)],
     };
   });
 

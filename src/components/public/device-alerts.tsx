@@ -8,6 +8,8 @@ export type DeviceSettingsView = {
   level: Level;
   quietStart: string;
   quietEnd: string;
+  /** Category ids followed; empty = every category. */
+  categories: string[];
   hasAccount: boolean;
 };
 
@@ -21,6 +23,7 @@ export type DeviceActions = {
     level: Level;
     quietStart: string;
     quietEnd: string;
+    categories: string[];
   }) => Promise<Result>;
   remove: (input: { endpoint: string }) => Promise<{ ok: boolean }>;
 };
@@ -31,6 +34,8 @@ type Props = {
   actions: DeviceActions;
   /** Signed in: the device can also (or only) get the user's own alerts. */
   signedIn?: boolean;
+  /** Top-level categories the device can choose to follow. */
+  categories?: { id: string; name: string }[];
 };
 
 type State =
@@ -76,7 +81,7 @@ const select = "rounded-md border border-line bg-surface px-2 py-1 text-sm text-
  * Push notifications on this device: price errors and big drops without an account, the
  * user's own alerts when signed in, and quiet hours (UK time) when nothing is sent.
  */
-export function DeviceAlerts({ publicKey, actions, signedIn = false }: Props) {
+export function DeviceAlerts({ publicKey, actions, signedIn = false, categories = [] }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [level, setLevel] = useState<Level>("price-error");
 
@@ -158,6 +163,7 @@ export function DeviceAlerts({ publicKey, actions, signedIn = false }: Props) {
       level: String(form.get("level") ?? "") as Level,
       quietStart: String(form.get("quietStart") ?? ""),
       quietEnd: String(form.get("quietEnd") ?? ""),
+      categories: form.getAll("category").map(String),
     };
     const result = await actions.saveSettings({ endpoint: state.endpoint, ...settings });
     if (!result.ok) {
@@ -276,6 +282,30 @@ export function DeviceAlerts({ publicKey, actions, signedIn = false }: Props) {
               </label>
             </fieldset>
           </div>
+          {categories.length > 0 ? (
+            <fieldset>
+              <legend className="text-xs font-medium">
+                Only these categories (tick none for everything)
+              </legend>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {categories.map((c) => (
+                  <label
+                    key={c.id}
+                    className="flex items-center gap-1 rounded-full border border-line px-3 py-1 has-[:checked]:border-lime-400 has-[:checked]:bg-lime-400/15"
+                  >
+                    <input
+                      type="checkbox"
+                      name="category"
+                      value={c.id}
+                      defaultChecked={state.settings.categories.includes(c.id)}
+                      className="accent-lime-400"
+                    />
+                    {c.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" className={button}>
               Save

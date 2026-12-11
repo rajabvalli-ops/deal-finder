@@ -43,9 +43,44 @@ export function createPushSubscriptionRepository(client: DbClient) {
         broadcastLevel: DealLevel | null;
         quietStartHour: number | null;
         quietEndHour: number | null;
+        broadcastCategoryIds: string[];
       },
     ) {
       return client.pushSubscription.update({ where: { endpoint }, data: settings });
+    },
+
+    /** The category and its ancestors, nearest first (empty for none). */
+    async categoryLineage(categoryId: string | null): Promise<string[]> {
+      if (!categoryId) return [];
+      const rows = await client.$queryRaw<{ id: string }[]>`
+        WITH RECURSIVE lineage AS (
+          SELECT "id", "parentId", 0 AS depth FROM "Category" WHERE "id" = ${categoryId}
+          UNION ALL
+          SELECT c."id", c."parentId", l.depth + 1
+          FROM "Category" c JOIN lineage l ON c."id" = l."parentId"
+          WHERE l.depth < 10
+        )
+        SELECT "id" FROM lineage ORDER BY depth`;
+      return rows.map((r) => r.id);
+    },
+
+    /** Top-level categories, in display order: what a device can choose to follow. */
+    listTopLevelCategories() {
+      return client.category.findMany({
+        where: { parentId: null },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: { id: true, name: true },
+      });
+    },
+
+    /** Ids of the given categories that exist and are top level. */
+    async topLevelCategoryIds(ids: string[]): Promise<string[]> {
+      if (ids.length === 0) return [];
+      const rows = await client.category.findMany({
+        where: { id: { in: ids }, parentId: null },
+        select: { id: true },
+      });
+      return rows.map((r) => r.id);
     },
 
     /** Removes a device by its endpoint (account-free devices have no other owner). */

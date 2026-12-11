@@ -20,6 +20,8 @@ search, price alerts with in-app and browser push notifications, and:
   `/price-drops`, and alertable ("alert me about every price error").
 - **Auto-publish** per retailer, so deals (and alerts) go out without waiting for an editor.
 - **Voucher codes** (`/vouchers`, and on deal pages) with one-tap copy, added by editors.
+- **Alert categories and ranks:** devices can follow price errors in chosen categories only;
+  points earn ranks (Rookie → Legend) shown on `/points` and beside comments.
 - **"Report a problem"** on every deal and voucher; vouchers are switched off automatically
   after three "doesn't work" reports, deal reports go to the admin's Reports queue.
 

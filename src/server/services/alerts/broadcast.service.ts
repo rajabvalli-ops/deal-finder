@@ -1,6 +1,7 @@
 import "server-only";
 import { alertPushContent } from "@/lib/alerts";
 import type { DealLevel } from "@/lib/public-types";
+import { followsDealCategory } from "@/lib/device-categories";
 import { isQuietHour } from "@/lib/quiet-hours";
 import { createPushSubscriptionRepository } from "@/server/db/repositories/push-subscription.repository";
 import type { DbClient } from "@/server/db/types";
@@ -40,12 +41,14 @@ export function createBroadcastService(
     },
     {
       async post(_text, deal) {
-        // Devices following this deal's level or a lower one, outside their quiet hours.
+        // Devices following this deal's level or a lower one and its category, outside their
+        // quiet hours.
         const levels: DealLevel[] = (["BIG_DROP", "PRICE_ERROR"] as const).filter(
           (l) => !isHigherLevel(l, deal.level),
         );
+        const lineage = await subscriptions.categoryLineage(deal.product.categoryId);
         const targets = (await subscriptions.listFollowing(levels)).filter(
-          (t) => !isQuietHour(t, now),
+          (t) => !isQuietHour(t, now) && followsDealCategory(t.broadcastCategoryIds, lineage),
         );
         const content = alertPushContent({ ...deal, retailerName: deal.retailer.name });
         for (const target of targets) {

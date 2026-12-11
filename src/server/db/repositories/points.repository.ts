@@ -20,6 +20,17 @@ export function createPointsRepository(client: DbClient) {
       return client.pointsEntry.count({ where: { userId, reason, day } });
     },
 
+    /** Points totals for several users (users with none are left out). */
+    async balances(userIds: string[]): Promise<Map<string, number>> {
+      if (userIds.length === 0) return new Map();
+      const rows = await client.pointsEntry.groupBy({
+        by: ["userId"],
+        where: { userId: { in: userIds } },
+        _sum: { points: true },
+      });
+      return new Map(rows.map((r) => [r.userId, r._sum.points ?? 0]));
+    },
+
     async balance(userId: string): Promise<number> {
       const { _sum } = await client.pointsEntry.aggregate({
         where: { userId },

@@ -16,6 +16,7 @@ const dealForPost = {
   product: {
     select: {
       isActive: true,
+      categoryId: true,
       // The product's outbound affiliate link (for "link straight to the retailer").
       affiliateLinks: {
         where: { dealId: null, isActive: true },

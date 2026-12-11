@@ -17,6 +17,8 @@ export type DeviceSettings = {
   level: "" | "price-error" | "big-drop";
   quietStart: string;
   quietEnd: string;
+  /** Top-level category ids followed; empty = every category. */
+  categories: string[];
   hasAccount: boolean;
 };
 
@@ -44,6 +46,7 @@ export async function getDeviceSettings(input: unknown): Promise<DeviceSettings 
     level: level === null ? "" : level === "PRICE_ERROR" ? "price-error" : "big-drop",
     quietStart: device.quietStartHour === null ? "" : String(device.quietStartHour),
     quietEnd: device.quietEndHour === null ? "" : String(device.quietEndHour),
+    categories: device.broadcastCategoryIds,
     hasAccount: device.hasAccount,
   };
 }

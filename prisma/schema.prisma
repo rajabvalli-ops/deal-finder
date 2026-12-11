@@ -690,22 +690,24 @@ model Notification {
 /// alerts; any device — with or without an account — can follow every deal at a level
 /// ("all price errors"). Quiet hours are per device, in UK time.
 model PushSubscription {
-  id             String     @id @default(cuid())
+  id                   String     @id @default(cuid())
   /// Null for devices that signed up without an account.
-  userId         String?
+  userId               String?
   /// The push service URL the browser gave us. Unique per browser profile.
-  endpoint       String     @unique
-  p256dh         String
-  auth           String
-  userAgent      String?
+  endpoint             String     @unique
+  p256dh               String
+  auth                 String
+  userAgent            String?
   /// Every public deal at this level or above (null = only the owner's own alerts).
-  broadcastLevel DealLevel?
+  broadcastLevel       DealLevel?
   /// Hours (0–23, UK time) between which nothing is sent; both set or both null.
-  quietStartHour Int?
-  quietEndHour   Int?
-  lastSuccessAt  DateTime?  @db.Timestamptz(3)
-  failureCount   Int        @default(0)
-  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  quietStartHour       Int?
+  quietEndHour         Int?
+  /// Top-level categories this device follows for broadcasts; empty = every category.
+  broadcastCategoryIds String[]   @default([])
+  lastSuccessAt        DateTime?  @db.Timestamptz(3)
+  failureCount         Int        @default(0)
+  createdAt            DateTime   @default(now()) @db.Timestamptz(3)
 
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 

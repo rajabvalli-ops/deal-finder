@@ -9,6 +9,7 @@ const MAX_LENGTH = 1000;
 export type CommentItem = {
   id: string;
   author: string;
+  tier: { name: string; emoji: string };
   body: string;
   createdAt: Date;
   mine: boolean;
@@ -152,6 +153,12 @@ export function DealComments({ slug, list, post, remove }: Props) {
             <li key={c.id} className="space-y-1 p-3">
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                 <span className="font-semibold">{c.author}</span>
+                <span
+                  className="rounded-full bg-surface-muted px-2 py-0.5 text-xs"
+                  title={`${c.tier.name} tier`}
+                >
+                  {c.tier.emoji} {c.tier.name}
+                </span>
                 <span className="text-xs text-ink-muted">
                   {timeAgo(new Date(c.createdAt), now)}
                 </span>

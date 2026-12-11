@@ -1,5 +1,5 @@
 import { DeviceAlerts } from "@/components/public/device-alerts";
-import { pushPublicKey } from "@/server/services/alerts";
+import { alerts, pushPublicKey } from "@/server/services/alerts";
 import {
   getDeviceSettings,
   removeDevice,
@@ -15,7 +15,7 @@ const actions = {
 };
 
 /** "Get price error alerts" for this device; nothing when push isn't set up. */
-export function DeviceAlertsBox({
+export async function DeviceAlertsBox({
   signedIn = false,
   title = "Never miss a price error",
 }: {
@@ -24,6 +24,7 @@ export function DeviceAlertsBox({
 }) {
   const publicKey = pushPublicKey();
   if (!publicKey) return null;
+  const categories = await alerts.deviceCategoryChoices();
   return (
     <section
       aria-label="Notifications on this device"
@@ -36,7 +37,12 @@ export function DeviceAlertsBox({
           account, no email — turn it off any time.
         </p>
       )}
-      <DeviceAlerts publicKey={publicKey} actions={actions} signedIn={signedIn} />
+      <DeviceAlerts
+        publicKey={publicKey}
+        actions={actions}
+        signedIn={signedIn}
+        categories={categories}
+      />
     </section>
   );
 }

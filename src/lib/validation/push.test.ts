@@ -84,6 +84,7 @@ describe("device schemas", () => {
       broadcastLevel: "PRICE_ERROR",
       quietStartHour: 23,
       quietEndHour: 7,
+      broadcastCategoryIds: [],
     });
     expect(deviceSettingsSchema.parse({ ...base, quietStart: "23", quietEnd: "" })).toMatchObject({
       quietStartHour: null,
@@ -99,6 +100,28 @@ describe("device schemas", () => {
     });
     expect(
       deviceSettingsSchema.safeParse({ ...base, quietStart: "24", quietEnd: "1" }).success,
+    ).toBe(false);
+  });
+
+  it("takes the categories to follow, without repeats, and rejects bad ones", () => {
+    const base = {
+      endpoint: subscription.endpoint,
+      level: "price-error",
+      quietStart: "",
+      quietEnd: "",
+    };
+    expect(
+      deviceSettingsSchema.parse({ ...base, categories: ["tech1", "home2", "tech1"] })
+        .broadcastCategoryIds,
+    ).toEqual(["tech1", "home2"]);
+    expect(deviceSettingsSchema.safeParse({ ...base, categories: ["Bad id!"] }).success).toBe(
+      false,
+    );
+    expect(
+      deviceSettingsSchema.safeParse({
+        ...base,
+        categories: Array.from({ length: 31 }, (_, i) => `c${i}`),
+      }).success,
     ).toBe(false);
   });
 });

@@ -185,9 +185,15 @@ export function createAlertsService(client: DbClient) {
             broadcastLevel: device.broadcastLevel as "PRICE_ERROR" | "BIG_DROP" | "NORMAL" | null,
             quietStartHour: device.quietStartHour,
             quietEndHour: device.quietEndHour,
+            broadcastCategoryIds: device.broadcastCategoryIds,
             hasAccount: device.userId !== null,
           }
         : null;
+    },
+
+    /** Categories a device can choose to follow (top level only). */
+    deviceCategoryChoices(): Promise<{ id: string; name: string }[]> {
+      return pushSubscriptions.listTopLevelCategories();
     },
 
     /** Changes what a device follows and its quiet hours. */
@@ -199,8 +205,12 @@ export function createAlertsService(client: DbClient) {
       if (!device.userId && !settings.broadcastLevel) {
         return { ok: false, error: "NOTHING_TO_FOLLOW" };
       }
-      const { endpoint, ...rest } = settings;
-      await pushSubscriptions.updateSettings(endpoint, rest);
+      const { endpoint, broadcastCategoryIds, ...rest } = settings;
+      await pushSubscriptions.updateSettings(endpoint, {
+        ...rest,
+        // Unknown or sub-categories are dropped; only top-level categories are offered.
+        broadcastCategoryIds: await pushSubscriptions.topLevelCategoryIds(broadcastCategoryIds),
+      });
       return { ok: true };
     },
 

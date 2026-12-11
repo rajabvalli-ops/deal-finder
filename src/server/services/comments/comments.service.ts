@@ -1,8 +1,10 @@
 import "server-only";
 import { commenterName } from "@/lib/comments";
+import { tierFor } from "@/lib/points";
 import { hasRole } from "@/server/auth/roles";
 import { createAuditLogRepository } from "@/server/db/repositories/audit-log.repository";
 import { createCommentRepository } from "@/server/db/repositories/comment.repository";
+import { createPointsRepository } from "@/server/db/repositories/points.repository";
 import { PUBLIC_DEAL_WHERE } from "@/server/db/repositories/public.repository";
 import { inTransaction } from "@/server/db/transaction";
 import type { DbClient } from "@/server/db/types";
@@ -16,6 +18,8 @@ const COMMENT_LIST_SIZE = 100;
 export type CommentView = {
   id: string;
   author: string;
+  /** The author's points tier, e.g. "🎯 Hunter". */
+  tier: { name: string; emoji: string };
   body: string;
   createdAt: Date;
   /** Written by the viewer, who may delete it. */
@@ -30,6 +34,7 @@ export function createCommentsService(
   deps: { rateLimiter: RateLimiter; points?: Pick<PointsAwards, "forComment"> },
 ) {
   const comments = createCommentRepository(client);
+  const points = createPointsRepository(client);
 
   const findPublicDeal = (slug: string) =>
     client.deal.findFirst({ where: { ...PUBLIC_DEAL_WHERE, slug }, select: { id: true } });
@@ -66,10 +71,12 @@ export function createCommentsService(
         comments.listVisibleForDeal(deal.id, COMMENT_LIST_SIZE),
         comments.countVisibleForDeal(deal.id),
       ]);
+      const balances = await points.balances([...new Set(rows.map((c) => c.userId))]);
       return {
         items: rows.map((c) => ({
           id: c.id,
           author: commenterName(c.user.name),
+          tier: (({ name, emoji }) => ({ name, emoji }))(tierFor(balances.get(c.userId) ?? 0).tier),
           body: c.body,
           createdAt: c.createdAt,
           mine: viewerId !== null && c.userId === viewerId,

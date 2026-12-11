@@ -61,3 +61,40 @@ export function checkInStreak(days: Iterable<string>, today: string): number {
 export function checkInPoints(streak: number): number {
   return POINTS.checkIn + (streak > 0 && streak % 7 === 0 ? POINTS.weeklyStreakBonus : 0);
 }
+
+/** Ranks earned by total points, lowest first. Badges only: they unlock nothing. */
+export const TIERS = [
+  { name: "Rookie", emoji: "🌱", min: 0 },
+  { name: "Spotter", emoji: "🔎", min: 100 },
+  { name: "Hunter", emoji: "🎯", min: 500 },
+  { name: "Pro", emoji: "💎", min: 1500 },
+  { name: "Legend", emoji: "👑", min: 5000 },
+] as const;
+
+export type Tier = { name: string; emoji: string; min: number };
+
+export type TierProgress = {
+  tier: Tier;
+  /** The next tier up, or null at the top. */
+  next: Tier | null;
+  /** Points still needed for the next tier (0 at the top). */
+  toNext: number;
+  /** 0–1 of the way from this tier to the next (1 at the top). */
+  progress: number;
+};
+
+/** The tier for a points total, and how far it is to the next one. */
+export function tierFor(points: number): TierProgress {
+  const total = Math.max(0, Math.floor(points));
+  let index = 0;
+  for (let i = 1; i < TIERS.length; i++) if (total >= TIERS[i]!.min) index = i;
+  const tier = TIERS[index]!;
+  const next = TIERS[index + 1] ?? null;
+  if (!next) return { tier, next: null, toNext: 0, progress: 1 };
+  return {
+    tier,
+    next,
+    toNext: next.min - total,
+    progress: (total - tier.min) / (next.min - tier.min),
+  };
+}

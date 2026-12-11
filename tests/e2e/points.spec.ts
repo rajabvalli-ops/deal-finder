@@ -12,6 +12,12 @@ test("signed-in users check in daily for points", async ({ page }) => {
   await expect(page.getByText("Checked in: +10 points.")).toBeVisible();
   await expect(page.getByText("✅ Checked in today")).toBeVisible();
   await expect(page.getByText("🔥 1 day", { exact: true })).toBeVisible();
+  await expect(page.getByText("🌱 Rookie", { exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Progress to Spotter" })).toHaveAttribute(
+    "aria-valuenow",
+    "10",
+  );
+  await expect(page.getByText("90 to 🔎 Spotter")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Daily check-in" })).toContainText(
     "+10",
   );

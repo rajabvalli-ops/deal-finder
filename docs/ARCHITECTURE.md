@@ -1139,6 +1139,22 @@ different `adapterConfig`.
   voted hot, commented on or clicked through to in the last 90 days. With nothing to go on it
   shows Hot and suggests voting or setting an alert.
 
+### Alert categories, ranks and dependency updates (implemented in Stage 18a)
+
+- **Categories per device:** a device following price errors or big drops can tick the
+  top-level categories it wants (`PushSubscription.broadcastCategoryIds`, at most 30 — a
+  CHECK constraint; none ticked = everything). A deal matches when its product's category
+  or any ancestor is ticked (`categoryLineage`, a recursive query, and
+  `followsDealCategory` in `src/lib/device-categories.ts`); a deal without a category only
+  reaches devices following everything. Only existing top-level categories are saved.
+- **Ranks:** points totals map to 🌱 Rookie (0), 🔎 Spotter (100), 🎯 Hunter (500), 💎 Pro
+  (1,500) and 👑 Legend (5,000) (`tierFor` in `src/lib/points.ts`). `/points` shows the rank
+  and progress to the next; comments show each author's rank. Ranks are badges only and
+  unlock nothing.
+- **Dependencies:** Next.js 16.5.1, better-auth 1.7.30, Prisma 7.10.1, Zod 4.6.7 and Vitest
+  5.1.2 fix the published advisories (three critical); an `overrides` entry lifts Prisma's
+  `effect` dependency to 3.22.6. `npm audit` reports none.
+
 ### Search (implemented in Stage 12)
 
 `src/lib/validation/search.ts` (parsing), `src/server/db/repositories/search.repository.ts`

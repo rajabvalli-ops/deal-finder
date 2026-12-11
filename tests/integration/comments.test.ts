@@ -18,6 +18,10 @@ describe("comments", () => {
       data: { email: "sam@example.test", name: "Sam Smith" },
     });
     const anon = await createUser("anon@example.test");
+    // Sam has 520 points: a Hunter. Anon has none: a Rookie.
+    await testDb.pointsEntry.create({
+      data: { userId: sam.id, reason: "CHECK_IN", refKey: "seed", points: 520, day: "2026-11-01" },
+    });
 
     await comments.post({ userId: sam.id, slug: deal.slug, body: "Got one!", now: NOW });
     await comments.post({
@@ -31,8 +35,18 @@ describe("comments", () => {
     expect(forSam).toEqual({
       total: 2,
       items: [
-        expect.objectContaining({ author: "Member", body: "Price went up", mine: false }),
-        expect.objectContaining({ author: "Sam", body: "Got one!", mine: true }),
+        expect.objectContaining({
+          author: "Member",
+          tier: { name: "Rookie", emoji: "🌱" },
+          body: "Price went up",
+          mine: false,
+        }),
+        expect.objectContaining({
+          author: "Sam",
+          tier: { name: "Hunter", emoji: "🎯" },
+          body: "Got one!",
+          mine: true,
+        }),
       ],
     });
     // The author's email or user id is never part of what's shown.

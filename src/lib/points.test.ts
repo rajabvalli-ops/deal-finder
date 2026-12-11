@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInPoints, checkInStreak, previousDay, ukDay } from "./points";
+import { TIERS, checkInPoints, checkInStreak, previousDay, tierFor, ukDay } from "./points";
 
 describe("ukDay", () => {
   it("uses the UK calendar day, including summer time", () => {
@@ -33,5 +33,30 @@ describe("checkInPoints", () => {
     expect(checkInPoints(7)).toBe(40);
     expect(checkInPoints(14)).toBe(40);
     expect(checkInPoints(0)).toBe(10);
+  });
+});
+
+describe("tierFor", () => {
+  it("starts everyone as a Rookie on the way to Spotter", () => {
+    expect(tierFor(0)).toEqual({
+      tier: TIERS[0],
+      next: TIERS[1],
+      toNext: 100,
+      progress: 0,
+    });
+    expect(tierFor(-5).tier.name).toBe("Rookie");
+  });
+
+  it("moves up at each threshold and reports progress to the next", () => {
+    expect(tierFor(99).tier.name).toBe("Rookie");
+    expect(tierFor(100).tier.name).toBe("Spotter");
+    expect(tierFor(300)).toMatchObject({ toNext: 200, progress: 0.5 });
+    expect(tierFor(1500).tier.name).toBe("Pro");
+    expect(tierFor(4999.9).tier.name).toBe("Pro");
+  });
+
+  it("tops out at Legend", () => {
+    expect(tierFor(5000)).toEqual({ tier: TIERS[4], next: null, toNext: 0, progress: 1 });
+    expect(tierFor(99_999).tier.name).toBe("Legend");
   });
 });

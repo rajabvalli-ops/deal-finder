@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/admin/notice";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
-import { POINTS } from "@/lib/points";
+import { POINTS, TIERS, tierFor } from "@/lib/points";
 import { timeAgo } from "@/lib/voucher-price";
 import { getCurrentUser } from "@/server/auth";
 import { points } from "@/server/services/points";
@@ -36,6 +36,10 @@ function HowToEarn() {
           day
         </li>
       </ul>
+      <p className="text-sm">
+        Ranks:{" "}
+        {TIERS.map((t) => `${t.emoji} ${t.name} (${t.min.toLocaleString("en-GB")}+)`).join(" · ")}
+      </p>
       <p className="text-xs text-ink-muted">
         Points show how much you take part. They have no cash value and can&apos;t be exchanged for
         money, vouchers or prizes.
@@ -73,6 +77,7 @@ export default async function PointsPage({ searchParams }: Props) {
 
   const now = new Date();
   const summary = await points.summary(user.id, now);
+  const rank = tierFor(summary.balance);
   const earned = Number(typeof sp.earned === "string" ? sp.earned : NaN);
 
   return (
@@ -89,6 +94,34 @@ export default async function PointsPage({ searchParams }: Props) {
         <div>
           <p className="text-sm text-white/70">Points</p>
           <p className="text-4xl font-black text-lime-400 tabular-nums">{summary.balance}</p>
+        </div>
+        <div className="min-w-40">
+          <p className="text-sm text-white/70">Rank</p>
+          <p className="text-2xl font-bold">
+            {rank.tier.emoji} {rank.tier.name}
+          </p>
+          {rank.next ? (
+            <>
+              <div
+                role="progressbar"
+                aria-label={`Progress to ${rank.next.name}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(rank.progress * 100)}
+                className="mt-1 h-1.5 w-full rounded-full bg-white/20"
+              >
+                <div
+                  className="h-1.5 rounded-full bg-lime-400"
+                  style={{ width: `${Math.round(rank.progress * 100)}%` }}
+                />
+              </div>
+              <p className="mt-1 text-xs text-white/70">
+                {rank.toNext} to {rank.next.emoji} {rank.next.name}
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-xs text-white/70">Top rank</p>
+          )}
         </div>
         <div>
           <p className="text-sm text-white/70">Streak</p>

@@ -48,6 +48,7 @@ describe("devices without an account", () => {
       broadcastLevel: "PRICE_ERROR",
       quietStartHour: null,
       quietEndHour: null,
+      broadcastCategoryIds: [],
       hasAccount: false,
     });
 
@@ -70,6 +71,7 @@ describe("devices without an account", () => {
         broadcastLevel: "BIG_DROP",
         quietStartHour: 23,
         quietEndHour: 7,
+        broadcastCategoryIds: [],
       }),
     ).toEqual({ ok: true });
     expect(await alerts.deviceSettings(endpoint)).toMatchObject({
@@ -83,6 +85,7 @@ describe("devices without an account", () => {
         broadcastLevel: null,
         quietStartHour: null,
         quietEndHour: null,
+        broadcastCategoryIds: [],
       }),
     ).toEqual({ ok: false, error: "NOTHING_TO_FOLLOW" });
     expect(
@@ -91,6 +94,7 @@ describe("devices without an account", () => {
         broadcastLevel: "BIG_DROP",
         quietStartHour: null,
         quietEndHour: null,
+        broadcastCategoryIds: [],
       }),
     ).toEqual({ ok: false, error: "NOT_FOUND" });
   });
@@ -135,6 +139,7 @@ describe("price error broadcasts", () => {
       broadcastLevel: "BIG_DROP",
       quietStartHour: 9, // 09:00–17:00 UK: quiet at noon
       quietEndHour: 17,
+      broadcastCategoryIds: [],
     });
     const owner = await createUser("own-alerts@example.test");
     await alerts.savePushSubscription(owner.id, subscription(4), null);
@@ -166,6 +171,69 @@ describe("price error broadcasts", () => {
     expect(sent).toHaveLength(3);
   });
 
+  it("only pushes deals in the categories a device chose (sub-categories included)", async () => {
+    const tech = await testDb.category.create({ data: { slug: "tech", name: "Tech" } });
+    const phones = await testDb.category.create({
+      data: { slug: "phones", name: "Phones", parentId: tech.id },
+    });
+    const home = await testDb.category.create({ data: { slug: "home", name: "Home" } });
+    const follow = async (n: number, categories: string[]) => {
+      await alerts.savePushSubscription(null, subscription(n), null, "BIG_DROP");
+      expect(
+        await alerts.updateDeviceSettings({
+          endpoint: subscription(n).endpoint,
+          broadcastLevel: "BIG_DROP",
+          quietStartHour: null,
+          quietEndHour: null,
+          broadcastCategoryIds: categories,
+        }),
+      ).toEqual({ ok: true });
+    };
+    await follow(1, [tech.id]);
+    await follow(2, [home.id]);
+    await follow(3, []);
+    // Sub-categories and unknown ids are dropped: only top-level categories are offered.
+    await follow(4, [phones.id, "nosuchcategory"]);
+    expect(await alerts.deviceSettings(subscription(1).endpoint)).toMatchObject({
+      broadcastCategoryIds: [tech.id],
+    });
+    expect(await alerts.deviceSettings(subscription(4).endpoint)).toMatchObject({
+      broadcastCategoryIds: [],
+    });
+
+    const phone = await liveDeal("Glitch Phone", 900);
+    await testDb.product.update({
+      where: { id: phone.product.id },
+      data: { categoryId: phones.id },
+    });
+    const loose = await liveDeal("Glitch Gadget", 900);
+
+    const { sender, sent } = fakeSender();
+    await createBroadcastService(testDb, sender).run({ now: NOW, since });
+    const byDeal = (slug: string) =>
+      sent
+        .filter((s) => s.message.url === `/deals/${slug}`)
+        .map((s) => s.target.endpoint)
+        .sort();
+    expect(byDeal(phone.deal.slug)).toEqual([1, 3, 4].map((n) => subscription(n).endpoint).sort());
+    // No category: only devices following everything.
+    expect(byDeal(loose.deal.slug)).toEqual([3, 4].map((n) => subscription(n).endpoint).sort());
+  });
+
+  it("caps the categories one device can follow in the database", async () => {
+    await expect(
+      testDb.pushSubscription.create({
+        data: {
+          endpoint: "https://fcm.googleapis.com/many",
+          p256dh: "p",
+          auth: "a",
+          broadcastLevel: "BIG_DROP",
+          broadcastCategoryIds: Array.from({ length: 31 }, (_, i) => `c${i}`),
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
   it("is off without push keys", () => {
     expect(broadcastFromEnv(testDb, {})).toBeUndefined();
   });
@@ -181,6 +249,7 @@ describe("quiet hours for a user's own alerts", () => {
       broadcastLevel: null,
       quietStartHour: 11,
       quietEndHour: 13,
+      broadcastCategoryIds: [],
     });
     const { sender, sent } = fakeSender();
     const notice = {
