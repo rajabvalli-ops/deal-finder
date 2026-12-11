@@ -79,6 +79,7 @@ export function createAffiliateRepository(client: DbClient) {
             select: { id: true, status: true, adapterKey: true, adapterConfig: true },
           },
           product: { select: { isActive: true } },
+          pick: { select: { status: true } },
         },
       });
     },

@@ -14,7 +14,11 @@ export type AdminErrorCode =
   | "SOCIAL_OFF"
   | "NOT_LIVE"
   | "SOCIAL_FAILED"
-  | "WRONG_DEAL";
+  | "WRONG_DEAL"
+  | "NO_AMAZON"
+  | "TAG_MISSING"
+  | "PRICE_IN_PICK"
+  | "INVALID_PICK";
 
 export type AdminResult<T = void> = { ok: true; value: T } | { ok: false; error: AdminErrorCode };
 
@@ -39,6 +43,13 @@ export const ADMIN_ERROR_MESSAGES: Record<AdminErrorCode, string> = {
   SOCIAL_OFF: "Posting to X isn't set up yet: add the X API keys to the environment.",
   NOT_LIVE: "Only live (published) deals can be posted.",
   WRONG_DEAL: "That deal doesn't exist or is at a different retailer.",
+  NO_AMAZON: "There's no Amazon UK retailer, or it's switched off. Check Admin → Retailers.",
+  PRICE_IN_PICK:
+    "Leave prices and discounts (£, p, %) out of the title and note: Amazon only allows prices that come from its API.",
+  INVALID_PICK:
+    "Paste an ASIN or an amazon.co.uk product link (short amzn.to links can't be read) and a title of 3–120 characters.",
+  TAG_MISSING:
+    "Set AMAZON_ASSOCIATE_TAG (your Associates tracking ID, ending in -21) first, so the link earns.",
   SOCIAL_FAILED:
     "It wasn't posted: today's posting limit is used up, X rejected it, or it was already posted. See the X posts list below.",
 };

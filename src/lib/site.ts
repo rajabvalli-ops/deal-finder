@@ -8,6 +8,7 @@ export const primaryNav = [
   { href: "/deals", label: "Deals" },
   { href: "/price-drops", label: "Price drops" },
   { href: "/vouchers", label: "Vouchers" },
+  { href: "/spotted", label: "Spotted" },
   { href: "/search", label: "Search" },
   { href: "/alerts", label: "Price alerts" },
 ] as const;

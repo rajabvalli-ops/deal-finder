@@ -29,6 +29,8 @@ export default defineConfig({
         "src/lib/points.ts",
         "src/lib/early-access.ts",
         "src/lib/device-categories.ts",
+        "src/lib/picks.ts",
+        "src/lib/validation/picks.ts",
         "src/lib/validation/comments.ts",
         "src/lib/money.ts",
         "src/lib/outbound.ts",

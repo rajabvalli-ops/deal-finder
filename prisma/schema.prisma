@@ -156,6 +156,7 @@ model User {
   clicks            Click[]
   reviewedDeals     Deal[]             @relation("DealReviewer")
   auditLogs         AuditLog[]
+  picks             Pick[]
 }
 
 model Session {
@@ -247,6 +248,7 @@ model Retailer {
   affiliateLinks AffiliateLink[]
   alerts         Alert[]
   importRuns     ImportRun[]
+  picks          Pick[]
 
   @@index([status])
 }
@@ -265,6 +267,7 @@ model Category {
   children Category[] @relation("CategoryTree")
   products Product[]
   alerts   Alert[]
+  picks    Pick[]
 
   @@index([parentId])
 }
@@ -587,6 +590,8 @@ model AffiliateLink {
   retailerId     String
   productId      String?
   dealId         String?
+  /// Set for a "Spotted on Amazon" pick's link (no product or deal).
+  pickId         String?
   /// Fully-built outbound URL, validated against the retailer's domain allow-list.
   destinationUrl String
   /// e.g. "awin", "direct", "mock"
@@ -598,11 +603,13 @@ model AffiliateLink {
   retailer Retailer @relation(fields: [retailerId], references: [id], onDelete: Restrict)
   product  Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
   deal     Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  pick     Pick?    @relation(fields: [pickId], references: [id], onDelete: Cascade)
   clicks   Click[]
 
   @@index([retailerId])
   @@index([productId])
   @@index([dealId])
+  @@index([pickId])
 }
 
 model Click {
@@ -814,4 +821,33 @@ model JobLock {
   owner       String
   lockedUntil DateTime @db.Timestamptz(3)
   acquiredAt  DateTime @db.Timestamptz(3)
+}
+
+enum PickStatus {
+  LIVE
+  HIDDEN
+}
+
+/// "Spotted on Amazon": a product an editor links to without a price or picture (Amazon only
+/// allows prices and images that come from its API). The link goes through /go/[code] with
+/// the Associates tag, so picks earn before the Creators API is available.
+model Pick {
+  id          String     @id @default(cuid())
+  retailerId  String
+  asin        String
+  title       String
+  /// The editor's own words on why it's worth a look. Never a price.
+  note        String?
+  categoryId  String?
+  status      PickStatus @default(LIVE)
+  createdById String?
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+
+  retailer       Retailer        @relation(fields: [retailerId], references: [id], onDelete: Restrict)
+  category       Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdBy      User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  affiliateLinks AffiliateLink[]
+
+  @@index([status, createdAt])
 }

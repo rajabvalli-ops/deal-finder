@@ -68,12 +68,13 @@ export function createOutboundService(
       if (!isValidLinkCode(code)) return { kind: "not-found" };
 
       const link = await repo.findByCode(code);
-      if (
-        !link ||
-        !link.isActive ||
-        link.retailer.status !== "ACTIVE" ||
-        (link.product !== null && !link.product.isActive)
-      ) {
+      // A pick's link works while the pick is live and the retailer isn't switched off: picks
+      // exist so Amazon links earn while the retailer is paused (no API access yet).
+      const live =
+        link?.pick != null
+          ? link.pick.status === "LIVE" && link.retailer.status !== "DISABLED"
+          : link?.retailer.status === "ACTIVE" && (link.product === null || link.product.isActive);
+      if (!link || !link.isActive || !live) {
         return { kind: "not-found" };
       }
 

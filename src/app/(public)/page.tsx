@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { DealGrid } from "@/components/public/deal-card";
+import { PickGrid } from "@/components/public/pick-card";
 import { LiveLine } from "@/components/public/live-line";
 import { SearchBox } from "@/components/public/search-form";
 import { site } from "@/lib/site";
+import { picks } from "@/server/services/picks";
 import { publicCatalogue } from "@/server/services/public";
 import { DeviceAlertsBox } from "./device-alerts-box";
 
@@ -34,8 +36,9 @@ function Section({
 }
 
 export default async function HomePage() {
-  const home = await publicCatalogue.homepage();
+  const [home, spotted] = await Promise.all([publicCatalogue.homepage(), picks.listLive(6)]);
   const empty = home.latest.length === 0;
+  const now = new Date();
 
   return (
     <div className="space-y-12">
@@ -108,6 +111,12 @@ export default async function HomePage() {
       {home.latest.length > 0 ? (
         <Section title="Latest deals" href="/deals">
           <DealGrid deals={home.latest} />
+        </Section>
+      ) : null}
+
+      {spotted.length > 0 ? (
+        <Section title="🔎 Spotted on Amazon" href="/spotted">
+          <PickGrid picks={spotted} now={now} />
         </Section>
       ) : null}
 

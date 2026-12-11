@@ -1155,6 +1155,29 @@ different `adapterConfig`.
   5.1.2 fix the published advisories (three critical); an `overrides` entry lifts Prisma's
   `effect` dependency to 3.22.6. `npm audit` reports none.
 
+### Spotted on Amazon and faster page refreshes (implemented in Stage 18b)
+
+- **Why:** Amazon only grants Creators API access after qualifying sales, and its Associates
+  rules only allow prices (and product images) that come from the API. Picks let the site
+  earn before then: an editor links to a product with the Associates tag and **no price or
+  picture**. Only `AMAZON_ASSOCIATE_TAG` is needed.
+- **Model:** `Pick` (ASIN, title, optional note and category, LIVE/HIDDEN) with one
+  `AffiliateLink` (`pickId`; a partial unique index and a CHECK keep it to one link that
+  belongs to nothing else). The link is built by the Amazon adapter's `buildAffiliateUrl`
+  (`https://www.amazon.co.uk/dp/ASIN?tag=…`) and checked against its allowed hosts.
+- **No prices:** titles and notes that state a price or discount (£, p, pounds, GBP, %,
+  "half price") are refused (`mentionsPrice` in `src/lib/picks.ts`).
+- **Links:** `/go/[code]` serves a pick's link while the pick is LIVE and the retailer isn't
+  DISABLED — so it works while Amazon UK is PAUSED (no API yet). Placements `pick` (cards)
+  and `social` (posts).
+- **Pages:** `/spotted` (in the main menu) and a homepage section; `/admin/picks` to add,
+  hide, show or delete, with click counts and "Tweet this" (an X compose link with the
+  `#ad` label).
+- **Faster refreshes:** the cron route refreshes the cached public pages
+  (`revalidatePath("/", "layout")`) after jobs that can change deals (`import-catalogue`,
+  `refresh-prices`, `detect-deals`, `expire-deals`), so a new price error shows on the
+  homepage straight away rather than when the five-minute cache runs out.
+
 ### Search (implemented in Stage 12)
 
 `src/lib/validation/search.ts` (parsing), `src/server/db/repositories/search.repository.ts`

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { runSeed } from "../../prisma/seed/run-seed";
 import { GET } from "@/app/api/cron/[job]/route";
 import { createJobLockRepository } from "@/server/db/repositories/job-lock.repository";
@@ -12,6 +12,9 @@ import {
 } from "@/server/jobs/jobs";
 import { withJobLock } from "@/server/jobs/lock";
 import { testDb } from "./setup";
+
+const nextCache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => nextCache);
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -223,6 +226,14 @@ describe("cron route", () => {
     const response = await call("expire-deals", `Bearer ${secret}`);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ job: "expire-deals", status: "completed" });
+    // Deals may have ended: the cached public pages are refreshed straight away.
+    expect(nextCache.revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("leaves the page cache alone for jobs that don't change deals", async () => {
+    nextCache.revalidatePath.mockClear();
+    expect((await call("process-alerts", `Bearer ${secret}`)).status).toBe(200);
+    expect(nextCache.revalidatePath).not.toHaveBeenCalled();
   });
 });
 

@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/users", label: "Users", adminOnly: true },
   { href: "/admin/vouchers", label: "Vouchers" },
+  { href: "/admin/picks", label: "Spotted" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/comments", label: "Comments" },
   { href: "/admin/alerts", label: "Alerts" },

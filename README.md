@@ -27,6 +27,14 @@ search, price alerts with in-app and browser push notifications, and:
 
 Email notifications wait for an email provider.
 
+### Earning from Amazon before API access: Spotted on Amazon
+
+Set only `AMAZON_ASSOCIATE_TAG`, then add products in Admin → Spotted: paste an Amazon link,
+a title and (optionally) why it's worth a look. They appear on `/spotted` and the homepage
+with a "See today's price" button that carries your tag. No prices or pictures are shown,
+because Amazon only allows those from its API — the form refuses prices. "Tweet this" opens X
+with a post written for you.
+
 ### Going live with Amazon
 
 1. Join Amazon Associates UK and note your tracking ID (ends in `-21`).

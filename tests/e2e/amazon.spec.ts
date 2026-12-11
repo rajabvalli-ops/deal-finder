@@ -16,7 +16,7 @@ test("an admin chooses which Amazon products and searches to track", async ({ pa
     page.getByRole("heading", { level: 1, name: "Amazon UK: what to track" }),
   ).toBeVisible();
   await expect(page.getByText("Not connected yet.")).toBeVisible();
-  await expect(page.getByText("AMAZON_ASSOCIATE_TAG")).toBeVisible();
+  await expect(page.getByText("AMAZON_CREATORS_CREDENTIAL_ID")).toBeVisible();
 
   const products = page.getByLabel("Products to track");
   await products.fill("B0E2ETEST1\nnot-an-asin");

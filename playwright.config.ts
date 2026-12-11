@@ -39,6 +39,9 @@ export default defineConfig({
             "BDGxPl9cf5B6msMj0JVQmVR7YfJUMqkbhiYaPm6b1FFP1mjOtFEpcn0ww0Rlen-OZ0-oI0u0jlzq-Q_yQB1n3_Y",
           VAPID_PRIVATE_KEY: "H9MOGE1FDC4DLEZtWh3b_bLY835uwYJbZ2JnedcRrhs",
           VAPID_SUBJECT: "mailto:e2e@example.test",
+          // A made-up Associates tag so "Spotted on Amazon" links can be built. Amazon itself
+          // is never called: the Creators API credentials stay unset.
+          AMAZON_ASSOCIATE_TAG: "e2etest-21",
         },
       },
 });
