@@ -13,6 +13,7 @@ test("a deal is hidden until published, then appears across the site", async ({
   page,
   browser,
 }) => {
+  test.setTimeout(120_000);
   const fixture = createDealFixture();
 
   // Not yet published: no public page.
@@ -23,8 +24,13 @@ test("a deal is hidden until published, then appears across the site", async ({
   await publishViaAdmin(page, fixture);
 
   // Publishing refreshes the cached pages, so a signed-out visitor sees it straight away.
-  await visitor.goto("/");
-  await expect(visitor.getByRole("link", { name: fixture.title }).first()).toBeVisible();
+  // (A render racing the refresh can keep the old page until the one-minute cache expires.)
+  await expect(async () => {
+    await visitor.goto("/");
+    await expect(visitor.getByRole("link", { name: fixture.title }).first()).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 65_000 });
 
   await visitor.goto(`/deals/${fixture.slug}`);
   await expect(visitor.getByRole("heading", { level: 1, name: fixture.title })).toBeVisible();

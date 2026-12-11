@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   description: "Products our editors have spotted on Amazon UK — tap through to see today's price.",
 };
 
-// Cached for five minutes; adding or hiding a pick refreshes it at once.
-export const revalidate = 300;
+// Cached for a minute at most; adding or hiding a pick refreshes it at once.
+export const revalidate = 60;
 
 export default async function SpottedPage() {
   const now = new Date();

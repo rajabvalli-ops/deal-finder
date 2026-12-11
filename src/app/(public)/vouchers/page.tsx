@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   description: "Working UK voucher and promo codes, checked and taken down when they end.",
 };
 
-// Cached for five minutes; adding or switching off a voucher refreshes it at once.
-export const revalidate = 300;
+// Cached for a minute at most; adding or switching off a voucher refreshes it at once.
+export const revalidate = 60;
 
 export default async function VouchersPage() {
   const now = new Date();

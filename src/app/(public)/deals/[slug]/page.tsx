@@ -23,7 +23,7 @@ import { deleteComment, listComments, postComment } from "../../comment-actions"
 import { reportProblem } from "../../report-actions";
 import { dealVoteState, voteOnDeal } from "../../vote-actions";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 // No pages are built ahead of time; each deal page is rendered on first visit, then cached.
 export function generateStaticParams() {

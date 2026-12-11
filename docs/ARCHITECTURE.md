@@ -803,9 +803,9 @@ HTTP status in one helper; no Prisma types leak to the UI (services return DTOs)
 
 | Route                | Rendering                            | Content                                                                                                                             |
 | -------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                  | Static, revalidated every 5 min      | Featured, latest, at/near historical low (within 3% of the low at detection), popular categories and retailers                      |
+| `/`                  | Static, revalidated every minute     | Featured, latest, at/near historical low (within 3% of the low at detection), popular categories and retailers                      |
 | `/deals`             | Dynamic (`?sort=`, `?page=`)         | All live deals; sort newest / biggest discount / biggest saving / top picks                                                         |
-| `/deals/[slug]`      | ISR (rendered on first visit, 5 min) | Price, named comparison, price-checked time, 180-day chart, 7/30/90-day averages, low/high, product info, related deals, disclosure |
+| `/deals/[slug]`      | ISR (rendered on first visit, 1 min) | Price, named comparison, price-checked time, 180-day chart, 7/30/90-day averages, low/high, product info, related deals, disclosure |
 | `/categories/[slug]` | Dynamic                              | Deals in the category and its subcategories, subcategory links                                                                      |
 | `/retailers/[slug]`  | Dynamic                              | The retailer's deals (disabled retailers 404)                                                                                       |
 | `/search`            | Dynamic (GET form, no JavaScript)    | Keyword search and filters over live deals — Stage 12, see below                                                                    |
@@ -818,8 +818,11 @@ HTTP status in one helper; no Prisma types leak to the UI (services return DTOs)
   was last checked, with a reminder to confirm the final price at the retailer.
 - **Affiliate disclosure** in the site footer and beside the price on each deal page.
 - **Caching:** admin Server Actions call `revalidatePath("/", "layout")`, so publishing,
-  editing or expiring a deal refreshes cached public pages immediately. Note: the homepage
-  is prerendered at build time, so **builds need database access**.
+  editing or expiring a deal refreshes cached public pages immediately. A page render that
+  started just before the change can still store the old version (a race in Next's cache),
+  so cached pages also expire after a minute (Stage 18e; it was 5 minutes): nothing is ever
+  more than a minute stale. Note: the homepage is prerendered at build time, so **builds
+  need database access**.
 - **Outbound link (Stage 11):** a "Go to {retailer}" button to `/go/[code]` — never the
   retailer URL itself (§10). Without an active link the page says the link isn't available.
 - Server-rendered with no client JavaScript on public pages; two-column cards on phones.
@@ -1063,7 +1066,7 @@ different `adapterConfig`.
   rate-limited (60 per person per 10 minutes, per instance). Visitors who aren't signed in
   get "Sign in to vote". The deal page loads the live score and the user's own vote through a
   server action, so the cached page itself stays the same for everyone; deal cards show the
-  score as of their last render (within 5 minutes).
+  score as of their last render (within a minute).
 - **Hot ranking:** `Deal.hotRank` is a Postgres generated column (never written by the app):
   `sign(p)·log10(max(|p|, 1)) + (publishedAt − 2026-01-01) / 12.5 h`, where the points `p`
   are the vote score plus 10 for a possible price error or 3 for a big drop. A deal 12.5
@@ -1176,7 +1179,7 @@ different `adapterConfig`.
 - **Faster refreshes:** the cron route refreshes the cached public pages
   (`revalidatePath("/", "layout")`) after jobs that can change deals (`import-catalogue`,
   `refresh-prices`, `detect-deals`, `expire-deals`), so a new price error shows on the
-  homepage straight away rather than when the five-minute cache runs out.
+  homepage straight away rather than when the cache runs out.
 
 ### Discord (implemented in Stage 18d)
 

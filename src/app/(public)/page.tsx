@@ -8,8 +8,8 @@ import { picks } from "@/server/services/picks";
 import { publicCatalogue } from "@/server/services/public";
 import { DeviceAlertsBox } from "./device-alerts-box";
 
-// Cached for five minutes; publishing or editing a deal in the admin refreshes it at once.
-export const revalidate = 300;
+// Cached for a minute at most; publishing or editing a deal in the admin refreshes it at once.
+export const revalidate = 60;
 
 function Section({
   title,

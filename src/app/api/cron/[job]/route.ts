@@ -5,7 +5,7 @@ import { isAuthorisedCronRequest, isJobName, runScheduledJob, type JobName } fro
 /**
  * Jobs that can publish, change or end deals. After they run, the cached public pages are
  * refreshed so a new price error shows on the homepage straight away rather than when the
- * five-minute cache runs out.
+ * page cache runs out.
  */
 const PAGE_CHANGING_JOBS: ReadonlySet<JobName> = new Set([
   "import-catalogue",
