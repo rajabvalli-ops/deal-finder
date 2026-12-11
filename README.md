@@ -72,6 +72,15 @@ notifications enabled on your phone while signed in as an editor or admin, you a
    Add "As an Amazon Associate I earn from qualifying purchases" to the X bio, and mark the
    account as automated in X's settings.
 
+### Turning on "Continue with Google"
+
+1. In Google Cloud Console → APIs & Services → Credentials, create an **OAuth client ID**
+   (type: Web application). Fill in the OAuth consent screen (app name Deal Broker, your
+   support email) first if asked.
+2. Add the authorised redirect URI `https://YOUR-SITE/api/auth/callback/google`.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and redeploy. The button then appears on
+   the sign-in and sign-up pages. Only the basic profile and email are requested.
+
 ### Turning on push notifications
 
 Run `npm run push:keys`, set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`
@@ -153,6 +162,7 @@ values. See `.env.example` for the full list.
 | `AMAZON_CREATORS_CREDENTIAL_ID`, `…_SECRET`, `…_VERSION` | For Amazon         | Creators API credential from Associates Central                    |
 | `AMAZON_ASSOCIATE_TAG`                                   | For Amazon         | Your Associates tracking ID, added to every Amazon link            |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | For push           | From `npm run push:keys`; unset = push off                         |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`               | For Google sign-in | OAuth client from Google Cloud; both or neither                    |
 
 ## Database
 

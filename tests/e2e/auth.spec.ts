@@ -66,3 +66,13 @@ test("sends security headers", async ({ request }) => {
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers["x-powered-by"]).toBeUndefined();
 });
+
+test("Google sign-in stays hidden until it is set up", async ({ page }) => {
+  await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toHaveCount(0);
+  await page.goto("/sign-in?error=google");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Google sign-in didn't finish" }),
+  ).toBeVisible();
+});

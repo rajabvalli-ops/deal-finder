@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { PASSWORD_MIN, signInSchema, signUpSchema } from "@/lib/validation/auth";
-import { auth } from "@/server/auth/auth";
+import { auth, googleSignInEnabled } from "@/server/auth/auth";
 
 export type AuthFormState = { error: string | null; email?: string; name?: string };
 
@@ -68,4 +68,16 @@ export async function signUpAction(
 export async function signOutAction(): Promise<void> {
   await auth.api.signOut({ headers: await headers() });
   redirect("/");
+}
+
+/** "Continue with Google": starts Google's sign-in and comes back to `next`. */
+export async function googleSignInAction(formData: FormData): Promise<void> {
+  const next = safeRedirectPath(field(formData, "next"));
+  if (!googleSignInEnabled()) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  const result = await auth.api.signInSocial({
+    body: { provider: "google", callbackURL: next, errorCallbackURL: "/sign-in?error=google" },
+    headers: await headers(),
+  });
+  if (!result.url) redirect(`/sign-in?error=google`);
+  redirect(result.url);
 }

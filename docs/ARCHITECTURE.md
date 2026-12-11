@@ -1178,6 +1178,15 @@ different `adapterConfig`.
   `refresh-prices`, `detect-deals`, `expire-deals`), so a new price error shows on the
   homepage straight away rather than when the five-minute cache runs out.
 
+### Continue with Google (implemented in Stage 18c)
+
+- Better Auth's Google provider, switched on only when `GOOGLE_CLIENT_ID` and
+  `GOOGLE_CLIENT_SECRET` are both set (`env.GOOGLE`; one without the other fails start-up).
+  The button (`src/app/(auth)/google-button.tsx`) shows on sign-in and sign-up only then.
+- Requests only openid, email and profile. The OAuth state is tied to the browser by a
+  cookie; failures return to `/sign-in?error=google`. Tested up to the redirect to Google
+  (the authorisation URL); the round trip with Google itself needs real credentials.
+
 ### Search (implemented in Stage 12)
 
 `src/lib/validation/search.ts` (parsing), `src/server/db/repositories/search.repository.ts`

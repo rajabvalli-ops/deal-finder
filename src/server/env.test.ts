@@ -12,7 +12,18 @@ describe("parseEnv", () => {
       CRON_SECRET: undefined,
       BETTER_AUTH_SECRET: "development-only-auth-secret-not-for-production",
       NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      GOOGLE: null,
     });
+  });
+
+  it("turns on Google sign-in only with both the client ID and secret", () => {
+    const base = { NODE_ENV: "development", DATABASE_URL };
+    expect(
+      parseEnv({ ...base, GOOGLE_CLIENT_ID: " id.apps ", GOOGLE_CLIENT_SECRET: "secret" }).GOOGLE,
+    ).toEqual({ clientId: "id.apps", clientSecret: "secret" });
+    expect(parseEnv({ ...base, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }).GOOGLE).toBeNull();
+    expect(() => parseEnv({ ...base, GOOGLE_CLIENT_ID: "id" })).toThrow(/GOOGLE_CLIENT_SECRET/);
+    expect(() => parseEnv({ ...base, GOOGLE_CLIENT_SECRET: "secret" })).toThrow(/GOOGLE_CLIENT_ID/);
   });
 
   it("defaults NODE_ENV to development", () => {

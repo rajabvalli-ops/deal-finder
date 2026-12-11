@@ -17,6 +17,8 @@ type AuthOptions = {
   production: boolean;
   /** Defaults to on in production only (Better Auth's default). */
   rateLimit?: boolean;
+  /** "Continue with Google" when set. */
+  google?: { clientId: string; clientSecret: string } | null;
 };
 
 /** Builds the Better Auth instance. Exposed as a factory so tests can supply their own options. */
@@ -32,6 +34,18 @@ export function createAuth(options: AuthOptions) {
       maxPasswordLength: PASSWORD_MAX_LENGTH,
       autoSignIn: true,
     },
+    ...(options.google
+      ? {
+          socialProviders: {
+            google: {
+              clientId: options.google.clientId,
+              // Better Auth asks only for the basics (openid, email, profile): no access to
+              // the person's Google data beyond signing in.
+              clientSecret: options.google.clientSecret,
+            },
+          },
+        }
+      : {}),
     user: {
       additionalFields: {
         // input: false — sign-up requests can never choose their own role.
@@ -68,6 +82,12 @@ export const auth = createAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.NEXT_PUBLIC_SITE_URL,
   production: env.NODE_ENV === "production",
+  google: env.GOOGLE,
 });
+
+/** Whether "Continue with Google" is set up. */
+export function googleSignInEnabled(): boolean {
+  return env.GOOGLE !== null;
+}
 
 export type Auth = typeof auth;

@@ -188,3 +188,37 @@ describe("user:role script", () => {
     expect(() => run(...args)).toThrow(message);
   });
 });
+
+describe("Continue with Google", () => {
+  const google = createAuth({
+    client: testDb,
+    secret: SECRET,
+    baseURL: BASE_URL,
+    production: false,
+    google: { clientId: "test-client.apps.googleusercontent.com", clientSecret: "test-secret" },
+  });
+
+  it("sends people to Google's sign-in with our client, the basic scopes and our callback", async () => {
+    const response = await post(google, "/sign-in/social", {
+      provider: "google",
+      callbackURL: "/alerts",
+    });
+    expect(response.status).toBe(200);
+    const { url } = (await response.json()) as { url: string };
+    const target = new URL(url);
+    expect(target.origin).toBe("https://accounts.google.com");
+    expect(target.searchParams.get("client_id")).toBe("test-client.apps.googleusercontent.com");
+    expect(target.searchParams.get("redirect_uri")).toBe(`${BASE_URL}/api/auth/callback/google`);
+    expect(new Set(target.searchParams.get("scope")?.split(" "))).toEqual(
+      new Set(["email", "openid", "profile"]),
+    );
+    expect(target.searchParams.get("state")).toBeTruthy();
+    // The state is tied to this browser by a cookie, so a stolen link can't be replayed.
+    expect(response.headers.get("set-cookie")).toBeTruthy();
+  });
+
+  it("is refused when Google isn't set up", async () => {
+    const response = await post(auth, "/sign-in/social", { provider: "google" });
+    expect(response.status).toBeGreaterThanOrEqual(400);
+  });
+});
