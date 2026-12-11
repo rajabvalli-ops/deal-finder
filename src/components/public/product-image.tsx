@@ -18,7 +18,9 @@ export function ProductImage({
       <img
         src={src}
         alt=""
-        loading="lazy"
+        // The deal page's big image is what people see first: fetch it straight away.
+        loading={large ? "eager" : "lazy"}
+        fetchPriority={large ? "high" : "auto"}
         decoding="async"
         referrerPolicy="no-referrer"
         className={`${box} object-contain`}
