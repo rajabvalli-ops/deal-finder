@@ -40,6 +40,16 @@ export type ShareSettings = {
 
 export type SocialConfig = ShareSettings & { credentials: XCredentials };
 
+export const DISCORD_ENV = {
+  webhookUrl: "DISCORD_WEBHOOK_URL",
+  minLevel: "DISCORD_POST_MIN_LEVEL",
+  dailyLimit: "DISCORD_DAILY_POST_LIMIT",
+} as const;
+
+export type DiscordConfig = ShareSettings & { webhookUrl: string };
+
+const DEFAULT_DISCORD_DAILY_LIMIT = 100;
+
 const DEFAULT_DAILY_LIMIT = 10;
 const MAX_DAILY_LIMIT = 200;
 const DEFAULT_DELAY_MINUTES = 30;
@@ -87,5 +97,31 @@ export function socialConfigFromEnv(env: Env): SocialConfig | null {
   return {
     credentials: { apiKey, apiSecret, accessToken, accessTokenSecret },
     ...shareSettingsFromEnv(env),
+  };
+}
+
+/**
+ * Posting to a Discord channel, or null without a valid DISCORD_WEBHOOK_URL. Links and the
+ * "app first" delay follow the X settings; the level and daily limit have their own (posts
+ * to Discord are free, so more can go).
+ */
+export function discordConfigFromEnv(
+  env: Env,
+  isWebhookUrl: (url: string) => boolean,
+): DiscordConfig | null {
+  const value = reader(env);
+  const webhookUrl = value(DISCORD_ENV.webhookUrl);
+  if (!webhookUrl || !isWebhookUrl(webhookUrl)) return null;
+  const share = shareSettingsFromEnv(env);
+  const level = value(DISCORD_ENV.minLevel)?.toUpperCase().replace(/-/g, "_");
+  const limit = Number(value(DISCORD_ENV.dailyLimit));
+  return {
+    ...share,
+    webhookUrl,
+    minLevel: LEVELS.includes(level as DealLevel) ? (level as DealLevel) : "BIG_DROP",
+    dailyLimit:
+      Number.isInteger(limit) && limit >= 0 && limit <= MAX_DAILY_LIMIT
+        ? limit
+        : DEFAULT_DISCORD_DAILY_LIMIT,
   };
 }

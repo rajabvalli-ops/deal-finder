@@ -12,7 +12,11 @@ import {
 import { broadcastFromEnv } from "@/server/services/alerts/broadcast.service";
 import { pushDeliveryFromEnv } from "@/server/services/alerts/push-delivery.service";
 import { sharePushFromEnv } from "@/server/social/share-push.service";
-import { socialPostingFromEnv, type SocialSummary } from "@/server/social/social-posting.service";
+import {
+  discordPostingFromEnv,
+  socialPostingFromEnv,
+  type SocialSummary,
+} from "@/server/social/social-posting.service";
 import {
   createDealDetectionService,
   type DetectionSummary,
@@ -106,6 +110,8 @@ export type JobReport =
       share?: SocialSummary;
       /** Pushes to devices following every big drop / price error (push set up). */
       broadcast?: SocialSummary;
+      /** Posts to the Discord channel; absent when DISCORD_WEBHOOK_URL isn't set. */
+      discord?: SocialSummary;
     }
   | { job: JobName; status: "skipped"; reason: string };
 
@@ -132,19 +138,24 @@ function notifyAlerts(ctx: JobContext, settings: JobSettings): Promise<MatchSumm
 }
 
 /**
- * Posts newly published big drops and price errors to X: automatically when the X API keys
+ * Posts newly published big drops and price errors to the Discord channel (when set up) and
+ * to X: automatically when the X API keys
  * are set, otherwise as "tap to tweet" pushes to editors when push is set up.
  */
 async function postToSocial(
   ctx: JobContext,
   settings: JobSettings,
-): Promise<{ social?: SocialSummary; share?: SocialSummary }> {
+): Promise<{ social?: SocialSummary; share?: SocialSummary; discord?: SocialSummary }> {
   const since = new Date(ctx.now.getTime() - settings.alertWindowMs);
+  const discordService = discordPostingFromEnv(ctx.client, ctx.env);
+  const discord = discordService
+    ? { discord: await discordService.run({ now: ctx.now, since }) }
+    : {};
   const social = socialPostingFromEnv(ctx.client, ctx.env);
-  if (social) return { social: await social.run({ now: ctx.now, since }) };
+  if (social) return { social: await social.run({ now: ctx.now, since }), ...discord };
   const share = sharePushFromEnv(ctx.client, ctx.env);
-  if (share) return { share: await share.run({ now: ctx.now, since }) };
-  return {};
+  if (share) return { share: await share.run({ now: ctx.now, since }), ...discord };
+  return discord;
 }
 
 /** Pushes new big drops and price errors to devices following them (no account needed). */

@@ -72,6 +72,16 @@ notifications enabled on your phone while signed in as an editor or admin, you a
    Add "As an Amazon Associate I earn from qualifying purchases" to the X bio, and mark the
    account as automated in X's settings.
 
+### Posting deals to Discord
+
+1. In your Discord server: channel settings → Integrations → Webhooks → New Webhook (name it
+   Deal Broker, pick the channel) → **Copy Webhook URL**. Keep it secret: anyone with it can
+   post to the channel.
+2. Set `DISCORD_WEBHOOK_URL` and redeploy. New big drops and price errors then post to the
+   channel automatically, after the same "app first" delay as X and with the same links.
+3. Optional: `DISCORD_POST_MIN_LEVEL` (`big-drop` default, `price-error`, or `normal` for
+   every deal) and `DISCORD_DAILY_POST_LIMIT` (default 100). Posts never ping @everyone.
+
 ### Turning on "Continue with Google"
 
 1. In Google Cloud Console → APIs & Services → Credentials, create an **OAuth client ID**
@@ -163,6 +173,7 @@ values. See `.env.example` for the full list.
 | `AMAZON_ASSOCIATE_TAG`                                   | For Amazon         | Your Associates tracking ID, added to every Amazon link            |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | For push           | From `npm run push:keys`; unset = push off                         |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`               | For Google sign-in | OAuth client from Google Cloud; both or neither                    |
+| `DISCORD_WEBHOOK_URL`                                    | For Discord        | A channel webhook; unset = no Discord posts                        |
 
 ## Database
 

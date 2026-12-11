@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shareSettingsFromEnv, socialConfigFromEnv } from "./config";
+import { discordConfigFromEnv, shareSettingsFromEnv, socialConfigFromEnv } from "./config";
 
 const keys = {
   X_API_KEY: "k",
@@ -67,5 +67,50 @@ describe("shareSettingsFromEnv", () => {
     expect(
       shareSettingsFromEnv({ VERCEL_PROJECT_PRODUCTION_URL: "deal-broker.vercel.app" }).siteUrl,
     ).toBe("https://deal-broker.vercel.app");
+  });
+});
+
+describe("discordConfigFromEnv", () => {
+  const WEBHOOK = "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz";
+  const valid = (url: string) => url === WEBHOOK;
+
+  it("is off without a valid webhook URL", () => {
+    expect(discordConfigFromEnv({}, valid)).toBeNull();
+    expect(discordConfigFromEnv({ DISCORD_WEBHOOK_URL: "https://evil.example" }, valid)).toBeNull();
+  });
+
+  it("follows the X link and delay settings, with its own level and a higher daily limit", () => {
+    expect(
+      discordConfigFromEnv(
+        { DISCORD_WEBHOOK_URL: ` ${WEBHOOK} `, X_POST_DELAY_MINUTES: "0" },
+        valid,
+      ),
+    ).toEqual({
+      webhookUrl: WEBHOOK,
+      dailyLimit: 100,
+      minLevel: "BIG_DROP",
+      links: "deal-page",
+      siteUrl: "http://localhost:3000",
+      delayMinutes: 0,
+    });
+    const custom = discordConfigFromEnv(
+      {
+        DISCORD_WEBHOOK_URL: WEBHOOK,
+        DISCORD_POST_MIN_LEVEL: "normal",
+        DISCORD_DAILY_POST_LIMIT: "25",
+      },
+      valid,
+    );
+    expect(custom).toMatchObject({ minLevel: "NORMAL", dailyLimit: 25 });
+    expect(
+      discordConfigFromEnv(
+        {
+          DISCORD_WEBHOOK_URL: WEBHOOK,
+          DISCORD_POST_MIN_LEVEL: "loud",
+          DISCORD_DAILY_POST_LIMIT: "-1",
+        },
+        valid,
+      ),
+    ).toMatchObject({ minLevel: "BIG_DROP", dailyLimit: 100 });
   });
 });

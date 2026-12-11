@@ -381,3 +381,62 @@ describe("tap to tweet", () => {
     expect(new URL(url!).searchParams.get("text")).toContain(`/deals/${deal.slug}`);
   });
 });
+
+describe("Discord", () => {
+  const WEBHOOK =
+    "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz_ABC";
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("posts new big drops and price errors to the channel once, without pings", async () => {
+    const bodies: { content: string; allowed_mentions: unknown }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        expect(url).toBe(`${WEBHOOK}?wait=true`);
+        bodies.push(JSON.parse(init.body as string));
+        return Response.json({ id: `msg-${bodies.length}` });
+      }),
+    );
+    await liveDeal("Normal Kettle", 8000);
+    await liveDeal("Big Kettle", 6000);
+    await liveDeal("Glitch Kettle", 900);
+    const env = { ...NO_DELAY, DISCORD_WEBHOOK_URL: WEBHOOK };
+
+    const report = await runJob("post-social", { client: testDb, now: NOW, env });
+    expect(report).toMatchObject({ status: "completed", discord: { queued: 2, posted: 2 } });
+    expect(bodies.map((b) => b.content.split("\n")[0])).toEqual([
+      "🚨 PRICE ERROR?",
+      "📉 BIG PRICE DROP",
+    ]);
+    expect(bodies[0]!.allowed_mentions).toEqual({ parse: [] });
+    expect(await testDb.socialPost.count({ where: { network: "discord", status: "POSTED" } })).toBe(
+      2,
+    );
+
+    // Already posted: nothing goes out again.
+    await runJob("post-social", { client: testDb, now: new Date(NOW.getTime() + HOUR), env });
+    expect(bodies).toHaveLength(2);
+  });
+
+  it("gives up on a deleted webhook and retries later when Discord is busy", async () => {
+    let status = 429;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("no", { status })),
+    );
+    await liveDeal("Glitch Kettle", 900);
+    const env = { ...NO_DELAY, DISCORD_WEBHOOK_URL: WEBHOOK };
+
+    await runJob("post-social", { client: testDb, now: NOW, env });
+    expect(
+      await testDb.socialPost.findFirstOrThrow({ where: { network: "discord" } }),
+    ).toMatchObject({ status: "PENDING", attempts: 1 });
+
+    status = 404;
+    await runJob("post-social", { client: testDb, now: new Date(NOW.getTime() + HOUR), env });
+    expect(
+      await testDb.socialPost.findFirstOrThrow({ where: { network: "discord" } }),
+    ).toMatchObject({ status: "FAILED" });
+  });
+});

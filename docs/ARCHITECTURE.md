@@ -1178,6 +1178,18 @@ different `adapterConfig`.
   `refresh-prices`, `detect-deals`, `expire-deals`), so a new price error shows on the
   homepage straight away rather than when the five-minute cache runs out.
 
+### Discord (implemented in Stage 18d)
+
+- `DISCORD_WEBHOOK_URL` (a channel webhook; only discord.com webhook URLs are accepted, so
+  the server never posts anywhere else) turns on posting through the same queue as X
+  (network `discord`): once per deal and level, price errors first, after the "app first"
+  delay, with X's link setting. Own level (`DISCORD_POST_MIN_LEVEL`) and daily limit
+  (`DISCORD_DAILY_POST_LIMIT`, default 100 — Discord posts are free).
+- Posts run alongside X / "tap to tweet" in every detection pass and `post-social`.
+  `allowed_mentions: { parse: [] }` so retailer text can never ping the server. A deleted
+  webhook or refused message fails the post at once; rate limits and outages stop the run
+  and retry next time. Tested against a fake Discord; not yet against a real server.
+
 ### Continue with Google (implemented in Stage 18c)
 
 - Better Auth's Google provider, switched on only when `GOOGLE_CLIENT_ID` and

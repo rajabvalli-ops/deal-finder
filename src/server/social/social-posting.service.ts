@@ -7,13 +7,21 @@ import {
 } from "@/server/db/repositories/social-post.repository";
 import type { DbClient } from "@/server/db/types";
 import { isHigherLevel } from "@/server/deals/engine";
-import { shareSettingsFromEnv, socialConfigFromEnv, type ShareSettings } from "./config";
+import {
+  discordConfigFromEnv,
+  shareSettingsFromEnv,
+  socialConfigFromEnv,
+  type ShareSettings,
+} from "./config";
+import { createDiscordClient, DiscordApiError, isDiscordWebhookUrl } from "./discord-client";
 import { createXClient, XApiError } from "./x-client";
 
 /** Posted automatically through X's API. */
 export const X_NETWORK = "x";
 /** Offered to editors as "tap to tweet" push notifications (free; a person presses Post). */
 export const X_SHARE_NETWORK = "x-share";
+/** Posted to a Discord channel through its webhook. */
+export const DISCORD_NETWORK = "discord";
 /** Tries per post before it is marked FAILED. */
 const MAX_ATTEMPTS = 3;
 const DAY_MS = 86_400_000;
@@ -102,7 +110,9 @@ export function createSocialPostingService(
         const giveUp =
           post.attempts + 1 >= MAX_ATTEMPTS ||
           // Duplicate content or a policy rejection won't succeed on a retry.
-          (error instanceof XApiError && error.status === 403);
+          (error instanceof XApiError && error.status === 403) ||
+          // A deleted webhook or a refused message won't either.
+          (error instanceof DiscordApiError && error.permanent);
         await posts.markFailedAttempt(post.id, {
           text,
           error: error instanceof Error ? error.message : String(error),
@@ -111,6 +121,7 @@ export function createSocialPostingService(
         if (giveUp) summary.failed += 1;
         // Rate limited, unauthorised or X is down: stop for this run, try again next run.
         if (error instanceof XApiError && error.status !== 403) break;
+        if (error instanceof DiscordApiError) break;
       }
     }
     return { ...summary, remainingToday: remaining };
@@ -157,6 +168,22 @@ export function socialPostingFromEnv(client: DbClient, env: Env): SocialPostingS
     client,
     { ...config, network: X_NETWORK },
     { post: (text) => x.post(text) },
+  );
+}
+
+/** Posting to a Discord channel, or undefined when DISCORD_WEBHOOK_URL isn't set. */
+export function discordPostingFromEnv(
+  client: DbClient,
+  env: Env,
+  fetchImpl?: typeof fetch,
+): SocialPostingService | undefined {
+  const config = discordConfigFromEnv(env, isDiscordWebhookUrl);
+  if (!config) return undefined;
+  const discord = createDiscordClient(config.webhookUrl, fetchImpl);
+  return createSocialPostingService(
+    client,
+    { ...config, network: DISCORD_NETWORK },
+    { post: (text) => discord.post(text) },
   );
 }
 
